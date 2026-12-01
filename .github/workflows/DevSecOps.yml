@@ -194,4 +194,37 @@ jobs:
           dockerfile: ./frontend/Dockerfile
           failure-threshold: error
 
+  GHCR-Push: 
+    name: GHCR Push
+    runs-on: ubuntu-latest
+    needs: [docker-build, gitleaks, trivy-sca, SAST-semgrep, Container-security]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - name: Check out code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+    - name: Log in to GHCR
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Build and push backend image
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+      with:
+        context: ./backend
+        push: true
+        tags: ghcr.io/sunloid/vaultboard-backend:latest
+
+    - name: Build and push frontend image
+      uses: docker/build-push-action@v6
+      with:
+        context: ./frontend
+        push: true
+        tags: ghcr.io/sunloid/vaultboard-frontend:latest
+
       
