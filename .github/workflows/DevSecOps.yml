@@ -197,7 +197,7 @@ jobs:
   GHCR-Push: 
     name: GHCR Push
     runs-on: ubuntu-latest
-    needs: [docker-build, gitleaks, trivy-sca, SAST-semgrep, Container-security]
+    needs: [docker-build, gitleaks, trivy-sca, SAST-semgrep, Dockerfile-Lint]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
