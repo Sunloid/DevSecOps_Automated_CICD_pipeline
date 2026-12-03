@@ -218,13 +218,31 @@ jobs:
       with:
         context: ./backend
         push: true
-        tags: ghcr.io/sunloid/vaultboard-backend:latest
+        tags: ghcr.io/sunloid/vaultboard-backend:${{ github.sha }}
+
+    - name: Generate SBOM for backend
+      id: sbom-backend
+      uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
+      with:
+        image: ghcr.io/sunloid/vaultboard-backend:${{ github.sha }}
+        format: table
+        output-file: sbom-backend.json
+        upload-artifact: true
 
     - name: Build and push frontend image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
       with:
         context: ./frontend
         push: true
-        tags: ghcr.io/sunloid/vaultboard-frontend:latest
+        tags: ghcr.io/sunloid/vaultboard-frontend:${{ github.sha }}
+
+    - name: Generate SBOM for frontend
+      id: sbom-frontend
+      uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
+      with:
+        image: ghcr.io/sunloid/vaultboard-frontend:${{ github.sha }}
+        format: table
+        output-file: sbom-frontend.json
+        upload-artifact: true
 
       
