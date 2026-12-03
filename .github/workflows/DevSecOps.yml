@@ -250,4 +250,17 @@ jobs:
         upload-artifact: true
         artifact-name: sbom-frontend
 
+    - name: Install Cosign
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+    - name: Sign backend image
+      env:
+        DIGEST: ${{ steps.build-backend.outputs.digest }}
+      run: cosign sign --yes "ghcr.io/sunloid/vaultboard-backend@${{ env.DIGEST }}"
+
+    - name: Sign frontend image
+      env:
+        DIGEST: ${{ steps.build-frontend.outputs.digest }}
+      run: cosign sign --yes "ghcr.io/sunloid/vaultboard-frontend@${{ env.DIGEST }}"
+
       
