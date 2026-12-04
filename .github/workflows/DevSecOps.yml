@@ -287,6 +287,7 @@ jobs:
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-baseline-report
+          cmd-options: "-d"
 
       - name: Show container logs if something failed
         if: failure()
