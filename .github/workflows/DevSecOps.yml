@@ -226,7 +226,7 @@ jobs:
       id: sbom-backend
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
       with:
-        image: ghcr.io/sunloid/vaultboard-backend:${{ steps.build-backend.outputs.digest }}
+        image: ghcr.io/sunloid/vaultboard-backend@${{ steps.build-backend.outputs.digest }}
         format: spdx-json
         output-file: sbom-backend.json
         upload-artifact: true
@@ -244,10 +244,23 @@ jobs:
       id: sbom-frontend
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
       with:
-        image: ghcr.io/sunloid/vaultboard-frontend:${{ steps.build-frontend.outputs.digest }}
+        image: ghcr.io/sunloid/vaultboard-frontend@${{ steps.build-frontend.outputs.digest }}
         format: spdx-json
         output-file: sbom-frontend.json
         upload-artifact: true
         artifact-name: sbom-frontend
+
+    - name: Install Cosign
+      uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+    - name: Sign backend image
+      env:
+        DIGEST: ${{ steps.build-backend.outputs.digest }}
+      run: cosign sign --yes "ghcr.io/sunloid/vaultboard-backend@${{ env.DIGEST }}"
+
+    - name: Sign frontend image
+      env:
+        DIGEST: ${{ steps.build-frontend.outputs.digest }}
+      run: cosign sign --yes "ghcr.io/sunloid/vaultboard-frontend@${{ env.DIGEST }}"
 
       
