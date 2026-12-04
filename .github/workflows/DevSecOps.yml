@@ -226,7 +226,7 @@ jobs:
       id: sbom-backend
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
       with:
-        image: ghcr.io/sunloid/vaultboard-backend:${{ steps.build-backend.outputs.digest }}
+        image: ghcr.io/sunloid/vaultboard-backend@${{ steps.build-backend.outputs.digest }}
         format: spdx-json
         output-file: sbom-backend.json
         upload-artifact: true
@@ -244,7 +244,7 @@ jobs:
       id: sbom-frontend
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
       with:
-        image: ghcr.io/sunloid/vaultboard-frontend:${{ steps.build-frontend.outputs.digest }}
+        image: ghcr.io/sunloid/vaultboard-frontend@${{ steps.build-frontend.outputs.digest }}
         format: spdx-json
         output-file: sbom-frontend.json
         upload-artifact: true
