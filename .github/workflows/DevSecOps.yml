@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   backend-test:
-    name: Backend Tests
+    name: Backend NPM Tests
     runs-on: ubuntu-latest
     steps: 
       - name: Check out code
@@ -34,7 +34,7 @@ jobs:
 
 
   frontend-build:
-    name: Frontend Build
+    name: Frontend NPM Build
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -56,32 +56,19 @@ jobs:
         working-directory: frontend
 
 
-  docker-build:
-    needs: [backend-test, frontend-build]
-    name: Docker Build
+  docker_build_frontend:
+    needs: [frontend-build]
+    name: Build, Scan and Upload (Trivy) Frontend
     runs-on: ubuntu-latest
+    permissions:
+      security-events: write
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - name: Build backend image
-        run: docker build -t vaultboard-backend:latest .
-        working-directory: backend
-
       - name: Build frontend image
         run: docker build -t vaultboard-frontend:latest .
         working-directory: frontend
-
-      - name: Scan backend image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          scan-type: image
-          image-ref: vaultboard-backend:latest
-          severity: HIGH,CRITICAL
-          exit-code: 1
-          # Dont report vulnerabilities that have no fix yet
-          ignore-unfixed: true
-          format: table
 
       - name: Scan frontend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -92,8 +79,53 @@ jobs:
           exit-code: 1
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
-          format: table
-          skip-setup-trivy: true
+          format: sarif
+          output: trivy-frontend.sarif
+
+      - name: Upload Trivy frontend scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif_file: trivy-frontend.sarif
+
+  docker_build_backend:
+    needs: [backend-test]
+    name: Build, Scan and Upload (Trivy) Backend
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps: 
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+
+      - name: Build backend image
+        run: docker build -t vaultboard-backend:latest .
+        working-directory: backend
+
+      - name: Scan backend image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: vaultboard-backend:latest
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          # Dont report vulnerabilities that have no fix yet
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-backend.sarif
+
+      - name: Upload Trivy backend scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif_file: trivy-backend.sarif
+
+  docker_build_database:
+    name: Scan and Upload (Trivy) Database
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps: 
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Scan database image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -105,7 +137,13 @@ jobs:
           exit-code: 0
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
-          format: table
+          format: sarif
+          output: trivy-database.sarif
+
+      - name: Upload Trivy database scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif_file: trivy-database.sarif
 
 
   gitleaks:
@@ -124,7 +162,7 @@ jobs:
   
 
   trivy-sca:
-    name: Trivy SCA Scan
+    name: SCA (Trivy) Scan and Upload (Artifact)
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -163,7 +201,7 @@ jobs:
       
       
   SAST-semgrep: 
-    name: Semgrep scan
+    name: SAST (Semgrep) Scan
     runs-on: ubuntu-latest
     container:
       image: semgrep/semgrep:latest
@@ -176,7 +214,7 @@ jobs:
 
   
   Dockerfile-Lint:
-    name: Dockerfile Lint
+    name: Dockerfile (Hadolint) Lint
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -197,7 +235,7 @@ jobs:
   GHCR-Push: 
     name: GHCR Push
     runs-on: ubuntu-latest
-    needs: [docker-build, gitleaks, trivy-sca, SAST-semgrep, Dockerfile-Lint]
+    needs: [docker_build_frontend, docker_build_backend, docker_build_database, gitleaks, trivy-sca, SAST-semgrep, Dockerfile-Lint]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -264,9 +302,9 @@ jobs:
       run: cosign sign --yes "ghcr.io/sunloid/vaultboard-frontend@${{ env.DIGEST }}"
 
   dast-zap: 
-    name: DAST (ZAP scan)
+    name: DAST (ZAP) scan
     runs-on: ubuntu-latest
-    needs: [docker-build]
+    needs: [docker_build_frontend, docker_build_backend, docker_build_database]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
