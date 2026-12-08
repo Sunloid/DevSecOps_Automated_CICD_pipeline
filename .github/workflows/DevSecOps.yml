@@ -89,7 +89,7 @@ jobs:
       - name: Upload Trivy backend scan results
         uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
         with:
-          sarif-file: trivy-backend.sarif
+          sarif_file: trivy-backend.sarif
 
       - name: Scan frontend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -107,7 +107,7 @@ jobs:
       - name: Upload Trivy frontend scan results
         uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
         with:
-          sarif-file: trivy-frontend.sarif
+          sarif_file: trivy-frontend.sarif
 
       - name: Scan database image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -125,7 +125,7 @@ jobs:
       - name: Upload Trivy database scan results
         uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
         with:
-          sarif-file: trivy-database.sarif
+          sarif_file: trivy-database.sarif
 
 
   gitleaks:
