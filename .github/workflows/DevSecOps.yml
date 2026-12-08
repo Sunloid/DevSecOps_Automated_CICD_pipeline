@@ -60,6 +60,8 @@ jobs:
     needs: [backend-test, frontend-build]
     name: Docker Build
     runs-on: ubuntu-latest
+    permissions:
+      security-events: write
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
@@ -81,7 +83,13 @@ jobs:
           exit-code: 1
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
-          format: table
+          format: sarif
+          output: trivy-backend.sarif
+      
+      - name: Upload Trivy backend scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif-file: trivy-backend.sarif
 
       - name: Scan frontend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -92,8 +100,14 @@ jobs:
           exit-code: 1
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
-          format: table
+          format: sarif
+          output: trivy-frontend.sarif
           skip-setup-trivy: true
+
+      - name: Upload Trivy frontend scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif-file: trivy-frontend.sarif
 
       - name: Scan database image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -105,7 +119,13 @@ jobs:
           exit-code: 0
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
-          format: table
+          format: sarif
+          output: trivy-database.sarif
+
+      - name: Upload Trivy database scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif-file: trivy-database.sarif
 
 
   gitleaks:
