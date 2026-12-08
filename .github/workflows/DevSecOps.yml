@@ -81,7 +81,6 @@ jobs:
           ignore-unfixed: true
           format: sarif
           output: trivy-frontend.sarif
-          skip-setup-trivy: true
 
       - name: Upload Trivy frontend scan results
         uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
