@@ -56,9 +56,9 @@ jobs:
         working-directory: frontend
 
 
-  docker-build:
-    needs: [backend-test, frontend-build]
-    name: Docker Build
+  docker_build_frontend:
+    needs: [frontend-build]
+    name: Docker Build Frontend
     runs-on: ubuntu-latest
     permissions:
       security-events: write
@@ -66,30 +66,9 @@ jobs:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
-      - name: Build backend image
-        run: docker build -t vaultboard-backend:latest .
-        working-directory: backend
-
       - name: Build frontend image
         run: docker build -t vaultboard-frontend:latest .
         working-directory: frontend
-
-      - name: Scan backend image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          scan-type: image
-          image-ref: vaultboard-backend:latest
-          severity: HIGH,CRITICAL
-          exit-code: 1
-          # Dont report vulnerabilities that have no fix yet
-          ignore-unfixed: true
-          format: sarif
-          output: trivy-backend.sarif
-      
-      - name: Upload Trivy backend scan results
-        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
-        with:
-          sarif_file: trivy-backend.sarif
 
       - name: Scan frontend image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
@@ -109,14 +88,51 @@ jobs:
         with:
           sarif_file: trivy-frontend.sarif
 
+  docker_build_backend:
+    needs: [backend-build]
+    name: Docker Build Backend
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps: 
+      - name: Build backend image
+        run: docker build -t vaultboard-backend:latest .
+        working-directory: backend
+
+      - name: Scan backend image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: vaultboard-backend:latest
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          # Dont report vulnerabilities that have no fix yet
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-backend.sarif
+
+      - name: Upload Trivy backend scan results
+        uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
+        with:
+          sarif_file: trivy-backend.sarif
+
+  docker_build_database:
+    name: Docker Build Database
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+    steps: 
+      - name: Build database image
+        run: docker build -t postgres:19-alpine .
+        working-directory: database
+
       - name: Scan database image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: image
           image-ref: postgres:19-alpine
           severity: HIGH,CRITICAL
-          # Set exit-code to 0 to not fail the workflow if vulnerabilities are found. Since this is the highest version nothing can be done to fix the errors. 
-          exit-code: 0
+          exit-code: 1
           # Dont report vulnerabilities that have no fix yet
           ignore-unfixed: true
           format: sarif
@@ -126,7 +142,6 @@ jobs:
         uses: github/codeql-action/upload-sarif@ff0a06e83cb2de871e5a09832bc6a81e7276941f
         with:
           sarif_file: trivy-database.sarif
-
 
   gitleaks:
     name: Gitleaks Scan
@@ -217,7 +232,7 @@ jobs:
   GHCR-Push: 
     name: GHCR Push
     runs-on: ubuntu-latest
-    needs: [docker-build, gitleaks, trivy-sca, SAST-semgrep, Dockerfile-Lint]
+    needs: [docker_build_frontend, docker_build_backend, docker_build_database, gitleaks, trivy-sca, SAST-semgrep, Dockerfile-Lint]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
@@ -286,7 +301,7 @@ jobs:
   dast-zap: 
     name: DAST (ZAP scan)
     runs-on: ubuntu-latest
-    needs: [docker-build]
+    needs: [docker_build_frontend, docker_build_backend, docker_build_database]
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
