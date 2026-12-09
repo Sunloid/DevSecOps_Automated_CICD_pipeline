@@ -354,6 +354,7 @@ jobs:
             role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
             aws-region: ${{ vars.AWS_REGION }}
             role-session-name: GitHubActionsMainDeploy
+            audience: sts.amazonaws.com
 
         - name: Sync web content to S3
           run: |
