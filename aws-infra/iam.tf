@@ -62,7 +62,7 @@ data "aws_iam_policy_document" "gha_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
+      values   = ["repo:Sunloid/DevSecOps_Automated_CICD_pipeline:environment:production"]
     }
   }
 }
