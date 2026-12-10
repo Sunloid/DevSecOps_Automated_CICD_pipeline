@@ -1,0 +1,1 @@
+allowed_cidr = "YOUR_IP_ADDRESS/32"
