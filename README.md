@@ -139,3 +139,4 @@ aws-infra/                        Terraform for EC2, IAM and OIDC
 docker-compose.yml                Local and deployment stack
 .env.example                      Environment template
 ```
+
